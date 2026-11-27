@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# VS Code
+.vscode/
+
+# 【entity-Azure¦canonical_name=Azure】 / secrets - never commit keys
+*.key
+local.settings.json
