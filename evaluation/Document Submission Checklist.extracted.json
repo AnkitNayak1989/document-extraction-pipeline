@@ -1,0 +1,142 @@
+{
+  "source": "Document Submission Checklist.pdf",
+  "extracted_at": "2026-11-27T08:19:50.331805+00:00",
+  "model_id": "prebuilt-layout",
+  "page_count": 1,
+  "content": "ΤΑΤΛ\nTATA CONSULTANCY SERVICES\nDocument Checklist\nDocuments to be verified against Originals:\n> X Mark sheet\n> XII Mark sheet / Diploma\n> Graduation Certificate and Mark sheet\n> Post-Graduation Certificate and Mark sheet\n> Previous experience certificates\n> Pan Card / Aadhar card\n> Passport / Driving License/ Voter card\n> Latest Compensation Letter\nDocuments to be Submitted:\n> Offer letter signed on all the pages\n> Joining Kit\n> 1 photocopy of Govt ID proof\n> Nomination Forms for PF, EPS, Gratuity, Superannuation\n> Superannuation Transfer Form (if applicable)\n> Immediate Last company Relieving Letter/Experience Letter/Resignation Acceptance by HR/LWD Undertaking\n> Medicate Fitness Certificate\n> Gap Affidavit (If Applicable)\n> UAN Card/E-Aadhaar\nTCS Private & Confidential\n1 | Page :selected: :selected: :selected: :selected: :selected:",
+  "pages": [
+    {
+      "page_number": 1,
+      "width": 8.5,
+      "height": 11.0,
+      "unit": "inch",
+      "lines": [
+        "ΤΑΤΛ",
+        "TATA CONSULTANCY SERVICES",
+        "Document Checklist",
+        "Documents to be verified against Originals:",
+        "> X Mark sheet",
+        "> XII Mark sheet / Diploma",
+        "> Graduation Certificate and Mark sheet",
+        "> Post-Graduation Certificate and Mark sheet",
+        "> Previous experience certificates",
+        "> Pan Card / Aadhar card",
+        "> Passport / Driving License/ Voter card",
+        "> Latest Compensation Letter",
+        "Documents to be Submitted:",
+        "> Offer letter signed on all the pages",
+        "> Joining Kit",
+        "> 1 photocopy of Govt ID proof",
+        "> Nomination Forms for PF, EPS, Gratuity, Superannuation",
+        "> Superannuation Transfer Form (if applicable)",
+        "> Immediate Last company Relieving Letter/Experience Letter/Resignation Acceptance by HR/LWD",
+        "Undertaking",
+        "> Medicate Fitness Certificate",
+        "> Gap Affidavit (If Applicable)",
+        "> UAN Card/E-Aadhaar",
+        "TCS Private & Confidential",
+        "1 | Page"
+      ]
+    }
+  ],
+  "tables": [],
+  "paragraphs": [
+    {
+      "role": null,
+      "content": "ΤΑΤΛ"
+    },
+    {
+      "role": "title",
+      "content": "TATA CONSULTANCY SERVICES"
+    },
+    {
+      "role": null,
+      "content": "Document Checklist"
+    },
+    {
+      "role": "sectionHeading",
+      "content": "Documents to be verified against Originals:"
+    },
+    {
+      "role": null,
+      "content": "> X Mark sheet"
+    },
+    {
+      "role": null,
+      "content": "> XII Mark sheet / Diploma"
+    },
+    {
+      "role": null,
+      "content": "> Graduation Certificate and Mark sheet"
+    },
+    {
+      "role": null,
+      "content": "> Post-Graduation Certificate and Mark sheet"
+    },
+    {
+      "role": null,
+      "content": "> Previous experience certificates"
+    },
+    {
+      "role": null,
+      "content": "> Pan Card / Aadhar card"
+    },
+    {
+      "role": null,
+      "content": "> Passport / Driving License/ Voter card"
+    },
+    {
+      "role": null,
+      "content": "> Latest Compensation Letter"
+    },
+    {
+      "role": "sectionHeading",
+      "content": "Documents to be Submitted:"
+    },
+    {
+      "role": null,
+      "content": "> Offer letter signed on all the pages"
+    },
+    {
+      "role": null,
+      "content": "> Joining Kit"
+    },
+    {
+      "role": null,
+      "content": "> 1 photocopy of Govt ID proof"
+    },
+    {
+      "role": null,
+      "content": "> Nomination Forms for PF, EPS, Gratuity, Superannuation"
+    },
+    {
+      "role": null,
+      "content": "> Superannuation Transfer Form (if applicable)"
+    },
+    {
+      "role": null,
+      "content": "> Immediate Last company Relieving Letter/Experience Letter/Resignation Acceptance by HR/LWD Undertaking"
+    },
+    {
+      "role": null,
+      "content": "> Medicate Fitness Certificate"
+    },
+    {
+      "role": null,
+      "content": "> Gap Affidavit (If Applicable)"
+    },
+    {
+      "role": null,
+      "content": "> UAN Card/E-Aadhaar"
+    },
+    {
+      "role": "pageFooter",
+      "content": "TCS Private & Confidential"
+    },
+    {
+      "role": "pageNumber",
+      "content": "1 | Page"
+    }
+  ],
+  "key_value_pairs": []
+}
