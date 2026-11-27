@@ -3,7 +3,7 @@ param storageAccountName string = 'stswissreuw'
 param searchServiceName string = 'search-swissre-uw'
 param documentIntelligenceName string = 'di-swissre-uw'
 
-resource storage '【entity-Micro""soft¦canonical_name=Microsoft】.Storage/storageAccounts@2023-01-01' = {
+resource storage 'Microsoft.Storage/storageAccounts@2023-01-01' = {
   name: storageAccountName
   location: location
   sku: {
@@ -15,7 +15,7 @@ resource storage '【entity-Micro""soft¦canonical_name=Microsoft】.Storage/sto
   }
 }
 
-resource search '【entity-Micro""soft¦canonical_name=Microsoft】.Search/searchServices@2023-11-01' = {
+resource search 'Microsoft.Search/searchServices@2023-11-01' = {
   name: searchServiceName
   location: location
   sku: {
@@ -27,7 +27,7 @@ resource search '【entity-Micro""soft¦canonical_name=Microsoft】.Search/searc
   }
 }
 
-resource di '【entity-Micro""soft¦canonical_name=Microsoft】.CognitiveServices/accounts@2023-05-01' = {
+resource di 'Microsoft.CognitiveServices/accounts@2023-05-01' = {
   name: documentIntelligenceName
   location: location
   kind: 'FormRecognizer'
