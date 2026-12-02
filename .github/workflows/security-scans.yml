@@ -1,0 +1,69 @@
+name: Security Scans - Server Side
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  sonarcloud:
+    name: SonarCloud
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: SonarSource/sonarcloud-github-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  aqua-trivy:
+    name: Aqua Trivy - Code + Dependencies + Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy - Filesystem
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-fs.sarif
+          severity: CRITICAL,HIGH
+      - name: Run Trivy - Dependencies
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: fs
+          scan-ref: requirements.txt
+          format: sarif
+          output: trivy-deps.sarif
+          severity: CRITICAL,HIGH
+      - name: Upload to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-fs.sarif
+
+  nexus-iq:
+    name: Nexus IQ - Policy Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate SBOM for Nexus IQ
+        run: |
+          pip install cyclonedx-bom
+          cyclonedx-py requirements -o sbom.json --format json
+      - name: Nexus IQ Evaluate
+        uses: sonatype-nexus-community/iq-github-action@main
+        with:
+          serverUrl: ${{ secrets.NEXUS_IQ_SERVER_URL }}
+          username: ${{ secrets.NEXUS_IQ_USERNAME }}
+          password: ${{ secrets.NEXUS_IQ_PASSWORD }}
+          applicationId: ${{ secrets.NEXUS_IQ_APP_ID }}
+          stage: Build
+          scanTargets: sbom.json
