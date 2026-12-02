@@ -24,8 +24,40 @@ import argparse
 import json
 import os
 import sys
-from pathlib import Path
+import tempfile
 from datetime import datetime, timezone
+from pathlib import Path
+
+ALLOWED_BASE = Path.cwd() / "evaluation"
+ALLOWED_INPUT_DIRS = [Path.cwd(), Path.home() / "Downloads", Path(tempfile.gettempdir())]
+
+
+def validate_safe_path(user_path: str, allowed_bases: list[Path]) -> Path:
+    """
+    Prevent Path Traversal: resolve path and ensure it stays inside allowed dirs.
+    Raises ValueError if path escapes allowed base.
+    """
+    p = Path(user_path).expanduser()
+    if not p.is_absolute():
+        p = Path.cwd() / p
+    resolved = p.resolve()
+
+    for base in allowed_bases:
+        try:
+            resolved.relative_to(base.resolve())
+            return resolved
+        except ValueError:
+            continue
+    raise ValueError(f"Unsafe path: {user_path} is outside allowed directories")
+
+
+def validate_blob_name(blob_name: str) -> str:
+    """Block ../ and / in blob names."""
+    if ".." in blob_name or blob_name.startswith("/") or "\\" in blob_name:
+        raise ValueError(f"Unsafe blob name: {blob_name}")
+    # Only allow filename, no subdirectories
+    return Path(blob_name).name
+
 
 # Optional dotenv - works without it
 try:
@@ -52,8 +84,8 @@ def extract_local_file(file_path: Path, di_endpoint: str, di_key: str, model_id:
         endpoint=di_endpoint,
         credential=AzureKeyCredential(di_key),
     )
-
-    with open(file_path, "rb") as f:
+    safe_path = validate_safe_path(str(file_path), ALLOWED_INPUT_DIRS)
+    with open(safe_path, "rb") as f:
         poller = client.begin_analyze_document(
             model_id=model_id,
             body=f,
@@ -67,7 +99,9 @@ def extract_local_file(file_path: Path, di_endpoint: str, di_key: str, model_id:
 def extract_from_blob(blob_name: str, container: str, connection_string: str, di_endpoint: str, di_key: str):
     """Download blob to temp, then extract. Avoids SAS URL complexity."""
     from azure.storage.blob import BlobServiceClient
-    import tempfile
+
+    # Validate blob name before any Blob call - prevents path traversal
+    blob_name = validate_blob_name(blob_name)
 
     blob_service = BlobServiceClient.from_connection_string(connection_string)
     blob_client = blob_service.get_blob_client(container=container, blob=blob_name)
@@ -112,7 +146,6 @@ def result_to_dict(result, source_name: str) -> dict:
             "cells": cells,
         })
 
-    # Flattened text for search / LLM prompt
     full_text = result.content or ""
 
     return {
@@ -148,7 +181,7 @@ def main():
     di_key = get_env("DI_KEY")
 
     if args.file:
-        file_path = Path(args.file)
+        file_path = validate_safe_path(args.file, ALLOWED_INPUT_DIRS)
         if not file_path.exists():
             print(f"File not found: {file_path}")
             sys.exit(1)
@@ -161,7 +194,6 @@ def main():
             with open(file_path, "rb") as f:
                 bc.upload_blob(f, overwrite=True)
             print(f"Uploaded to {args.container}/{file_path.name}")
-            # Now extract from blob path for consistency
             result = extract_from_blob(file_path.name, args.container, conn, di_endpoint, di_key)
             source_name = file_path.name
         else:
@@ -170,15 +202,19 @@ def main():
 
     elif args.blob:
         conn = get_env("STORAGE_CONNECTION_STRING")
-        result = extract_from_blob(args.blob, args.container, conn, di_endpoint, di_key)
-        source_name = args.blob
+        safe_blob = validate_blob_name(args.blob)
+        result = extract_from_blob(safe_blob, args.container, conn, di_endpoint, di_key)
+        source_name = safe_blob
     else:
         parser.print_help()
         sys.exit(1)
 
     data = result_to_dict(result, source_name)
 
-    out_path = Path(args.out) if args.out else Path("evaluation") / f"{Path(source_name).stem}.extracted.json"
+    if args.out:
+        out_path = validate_safe_path(args.out, [Path.cwd() / "evaluation"])
+    else:
+        out_path = Path("evaluation") / f"{Path(source_name).stem}.extracted.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
