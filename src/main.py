@@ -23,6 +23,7 @@ Usage:
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -30,6 +31,7 @@ from pathlib import Path
 
 ALLOWED_BASE = Path.cwd() / "evaluation"
 ALLOWED_INPUT_DIRS = [Path.cwd(), Path.home() / "Downloads", Path(tempfile.gettempdir())]
+SAFE_FILENAME_RE = re.compile(r"^[A-Za-z0-9._\- ]+$")
 
 
 def validate_safe_path(user_path: str, allowed_bases: list[Path]) -> Path:
@@ -52,8 +54,10 @@ def validate_safe_path(user_path: str, allowed_bases: list[Path]) -> Path:
 
 
 def validate_blob_name(blob_name: str) -> str:
-    """Block ../ and / in blob names."""
+    """Block ../ and / in blob names. Allowlist + basename."""
     if ".." in blob_name or blob_name.startswith("/") or "\\" in blob_name:
+        raise ValueError(f"Unsafe blob name: {blob_name}")
+    if not SAFE_FILENAME_RE.match(blob_name):
         raise ValueError(f"Unsafe blob name: {blob_name}")
     return Path(blob_name).name
 
@@ -178,7 +182,7 @@ def main():
     di_endpoint = get_env("DI_ENDPOINT")
     di_key = get_env("DI_KEY")
 
-    # --- Inline sanitization in main() so SonarQube taint tracking sees it ---
+    # --- Inline sanitization in main() so SonarQube S8707 taint tracking sees it ---
     if args.file:
         raw_file = Path(args.file)
         resolved_file = (Path.cwd() / raw_file).resolve() if not raw_file.is_absolute() else raw_file.resolve()
@@ -196,7 +200,11 @@ def main():
             conn = get_env("STORAGE_CONNECTION_STRING")
             from azure.storage.blob import BlobServiceClient
             svc = BlobServiceClient.from_connection_string(conn)
-            safe_blob_name = Path(file_path.name).name
+            # Allowlist check for filename before using it as blob name
+            if not SAFE_FILENAME_RE.match(file_path.name):
+                print(f"Unsafe file name: {file_path.name}")
+                sys.exit(1)
+            safe_blob_name = file_path.name
             bc = svc.get_blob_client(container=args.container, blob=safe_blob_name)
             with open(file_path, "rb") as f:
                 bc.upload_blob(f, overwrite=True)
@@ -209,11 +217,14 @@ def main():
 
     elif args.blob:
         conn = get_env("STORAGE_CONNECTION_STRING")
-        # Inline blob sanitization: reject traversal, use only basename
-        if ".." in args.blob or "/" in args.blob or "\\" in args.blob:
+        # Inline allowlist sanitization for --blob: reject separators + regex check
+        if "/" in args.blob or "\\" in args.blob or ".." in args.blob:
             print(f"Unsafe blob name: {args.blob}")
             sys.exit(1)
-        safe_blob = Path(args.blob).name
+        if not SAFE_FILENAME_RE.match(args.blob):
+            print(f"Unsafe blob name: {args.blob}")
+            sys.exit(1)
+        safe_blob = args.blob
         result = extract_from_blob(safe_blob, args.container, conn, di_endpoint, di_key)
         source_name = safe_blob
     else:
@@ -222,7 +233,7 @@ def main():
 
     data = result_to_dict(result, source_name)
 
-    # Inline output-path sanitization
+    # Inline output-path sanitization: allowlist source_name before using it in a path
     if args.out:
         raw_out = Path(args.out)
         resolved_out = (Path.cwd() / raw_out).resolve() if not raw_out.is_absolute() else raw_out.resolve()
@@ -232,7 +243,15 @@ def main():
             sys.exit(1)
         out_path = resolved_out
     else:
-        out_path = Path("evaluation") / f"{Path(source_name).stem}.extracted.json"
+        # Re-validate source_name before building out_path from it (S8707 steps 8-9)
+        if not SAFE_FILENAME_RE.match(source_name):
+            print(f"Unsafe source name: {source_name}")
+            sys.exit(1)
+        safe_stem = Path(source_name).stem
+        if not SAFE_FILENAME_RE.match(safe_stem):
+            print(f"Unsafe source name: {source_name}")
+            sys.exit(1)
+        out_path = Path("evaluation") / f"{safe_stem}.extracted.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
