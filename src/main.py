@@ -55,7 +55,6 @@ def validate_blob_name(blob_name: str) -> str:
     """Block ../ and / in blob names."""
     if ".." in blob_name or blob_name.startswith("/") or "\\" in blob_name:
         raise ValueError(f"Unsafe blob name: {blob_name}")
-    # Only allow filename, no subdirectories
     return Path(blob_name).name
 
 
@@ -100,7 +99,6 @@ def extract_from_blob(blob_name: str, container: str, connection_string: str, di
     """Download blob to temp, then extract. Avoids SAS URL complexity."""
     from azure.storage.blob import BlobServiceClient
 
-    # Validate blob name before any Blob call - prevents path traversal
     blob_name = validate_blob_name(blob_name)
 
     blob_service = BlobServiceClient.from_connection_string(connection_string)
@@ -180,8 +178,16 @@ def main():
     di_endpoint = get_env("DI_ENDPOINT")
     di_key = get_env("DI_KEY")
 
+    # --- Inline sanitization in main() so SonarQube taint tracking sees it ---
     if args.file:
-        file_path = validate_safe_path(args.file, ALLOWED_INPUT_DIRS)
+        raw_file = Path(args.file)
+        resolved_file = (Path.cwd() / raw_file).resolve() if not raw_file.is_absolute() else raw_file.resolve()
+        allowed = [Path.cwd().resolve(), (Path.home() / "Downloads").resolve(), Path(tempfile.gettempdir()).resolve()]
+        if not any(resolved_file.is_relative_to(base) for base in allowed):
+            print(f"Unsafe path: {args.file}")
+            sys.exit(1)
+        file_path = resolved_file
+
         if not file_path.exists():
             print(f"File not found: {file_path}")
             sys.exit(1)
@@ -190,19 +196,24 @@ def main():
             conn = get_env("STORAGE_CONNECTION_STRING")
             from azure.storage.blob import BlobServiceClient
             svc = BlobServiceClient.from_connection_string(conn)
-            bc = svc.get_blob_client(container=args.container, blob=file_path.name)
+            safe_blob_name = Path(file_path.name).name
+            bc = svc.get_blob_client(container=args.container, blob=safe_blob_name)
             with open(file_path, "rb") as f:
                 bc.upload_blob(f, overwrite=True)
-            print(f"Uploaded to {args.container}/{file_path.name}")
-            result = extract_from_blob(file_path.name, args.container, conn, di_endpoint, di_key)
-            source_name = file_path.name
+            print(f"Uploaded to {args.container}/{safe_blob_name}")
+            result = extract_from_blob(safe_blob_name, args.container, conn, di_endpoint, di_key)
+            source_name = safe_blob_name
         else:
             result = extract_local_file(file_path, di_endpoint, di_key, model_id=args.model)
             source_name = file_path.name
 
     elif args.blob:
         conn = get_env("STORAGE_CONNECTION_STRING")
-        safe_blob = validate_blob_name(args.blob)
+        # Inline blob sanitization: reject traversal, use only basename
+        if ".." in args.blob or "/" in args.blob or "\\" in args.blob:
+            print(f"Unsafe blob name: {args.blob}")
+            sys.exit(1)
+        safe_blob = Path(args.blob).name
         result = extract_from_blob(safe_blob, args.container, conn, di_endpoint, di_key)
         source_name = safe_blob
     else:
@@ -211,8 +222,15 @@ def main():
 
     data = result_to_dict(result, source_name)
 
+    # Inline output-path sanitization
     if args.out:
-        out_path = validate_safe_path(args.out, [Path.cwd() / "evaluation"])
+        raw_out = Path(args.out)
+        resolved_out = (Path.cwd() / raw_out).resolve() if not raw_out.is_absolute() else raw_out.resolve()
+        eval_dir = (Path.cwd() / "evaluation").resolve()
+        if not resolved_out.is_relative_to(eval_dir):
+            print(f"Unsafe output path: {args.out}")
+            sys.exit(1)
+        out_path = resolved_out
     else:
         out_path = Path("evaluation") / f"{Path(source_name).stem}.extracted.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
